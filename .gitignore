@@ -1,0 +1,41 @@
+### IntelliJ IDEA ###
+out/
+!**/src/main/**/out/
+!**/src/test/**/out/
+.idea
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+!**/src/main/**/bin/
+!**/src/test/**/bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
+# Experiment data: keep the figures + analysis scripts, drop the bulky game logs
+/src/Experiments/Results/*
+!/src/Experiments/Results/figures/
+!/src/Experiments/Results/analysis.py
+!/src/Experiments/Results/piece_square_tables.py
+
+# IntelliJ module files
+*.iml
+
+# Python cache (analysis scripts)
+__pycache__/
