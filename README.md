@@ -1,9 +1,9 @@
 # palaeogadus
 
-> A bitboard chess engine for an asymmetric 5x8 variant, with alpha-beta search, a transposition table, a Swing GUI to play against, and a genetic algorithm that evolves the board evaluation.
+> A bitboard chess engine for an asymmetric 5x8 variant, with alpha-beta search, a transposition table, a Swing GUI to play against, and a genetic algorithm framework for tuning the evaluation weights.
 
 The engine represents the board as bitboards and searches with NegaMax and its alpha-beta, transposition-table and quiescence variants.
-The evaluation is a weighted sum of positional features, either hand-set or evolved by a genetic algorithm through self-play.
+The evaluation is a weighted sum of positional features. The weights are hand-set, or taken from a chromosome that a genetic algorithm tunes through self-play.
 A Swing interface lets a human play against the search bot, and a headless arena plays agents against each other for benchmarking.
 
 ## The game
@@ -21,10 +21,11 @@ This asymmetry is the whole game: White must break the swarm before it breaks th
 
 ## Engine
 
-The board has only 40 squares, so every piece set fits in a single 64-bit word.
+The board has only 40 squares, so every piece set fits in a single 64-bit long.
 A position is stored as a set of bitboards, one per piece type, where bit `i` is set when that piece occupies square `i`.
 Move generation for the sliding pieces (rook and bishop) uses magic bitboards: a per-square mask and a magic multiplier index into a pre-computed attack table.
 The engine code lives in `Engine/`, with move generation in `Engine/MoveGeneration/`.
+All source paths in this README are relative to `src/`.
 
 ## Search
 
@@ -65,18 +66,21 @@ The tables below (rendered by `Experiments/Results/piece_square_tables.py`) show
 
 ## Genetic algorithm
 
-The genetic algorithm evolves the evaluation weights so the engine learns to play rather than being tuned by hand.
-The framework in `GA/` is deliberately generic: `AGA` (`GA/AGA.java`) runs the loop against pluggable operators declared in `GA/GeneticOperators/` — `ISelection`, `ICrossOver`, `IMutate` and `IFitness` — and the chess-specific parts live in `GA/GA/`.
+The genetic algorithm searches for evaluation weights through self-play, as an alternative to setting them by hand.
+The framework in `GA/` is generic: `AGA` (`GA/AGA.java`) runs the loop against pluggable operators declared in `GA/GeneticOperators/` — `ISelection`, `ICrossover`, `IMutate` and `IFitness` — and the chess-specific parts live in `GA/Core/`.
+`GA/Test/NumGA.java` applies the same framework to a simple numeric problem.
 
 The pieces fit together as follows:
 
 - `GA` (`GA/Core/GA.java`) — wires the operators together and defines a chromosome as a vector of integer weights.
-- `Fitness` (`GA/Core/Fitness.java`) — scores a chromosome by self-play: it is turned into a `GeneticEval`, and its agent plays a batch of games against a benchmark agent. Fewer games lost means a better score, and once a chromosome wins every game it becomes the new benchmark, so the population co-evolves against a steadily stronger opponent.
+- `Fitness` (`GA/Core/Fitness.java`) — scores a chromosome by self-play: it is turned into a `GeneticEval`, and its agent plays a batch of games against a benchmark agent, half as White and half as Black. The first benchmark uses `MaterialEval`. Fewer games lost means a better score, and once a chromosome wins every game it becomes the new benchmark, so the opponent gets stronger during the run.
 - `Mutate` (`GA/Core/Mutate.java`) — mutates a gene by nudging it a bounded step and clamping it to its range, rather than replacing it outright.
 - `RouletteSelector` and `DoublePointCrossover` (`GA/GeneticOperators/Operators/`) — fitness-proportional selection and double-point crossover.
 
 Each generation scores the population, keeps the best few as elites (re-scored so their score cannot go stale), and fills the rest by selection, crossover and mutation.
-The run is configured and launched from `Main.runGA`, and reports its best chromosome and fitness each generation.
+The run is configured and launched from `Main.runGA` (`java -cp out:src Main ga`), and reports its best chromosome and fitness each generation.
+
+The repository does not include a comparison of evolved weights against the hand-set evaluation yet, so there is no result that shows the GA improves play.
 
 ## GUI
 
@@ -101,9 +105,11 @@ src/
     Heuristics/            # material, mobility, piece-square, random, aggregate, genetic
   GA/                      # the genetic algorithm
     GeneticOperators/      # selection / crossover / mutation interfaces + operators
-    Core/                # chess-specific GA: fitness, mutation, Core
+    Core/                  # chess-specific GA: fitness, mutation, GA
+    Test/                  # numeric test problem for the GA framework
   GUI/                     # Swing interface to play against the bot
   Experiments/             # arena, statistics and results
+    Results/               # analysis scripts and figures
   Main.java                # entry point: play / ga / arena
 ```
 
@@ -112,35 +118,56 @@ src/
 ```
 Main
    ├─ play  ──► GUI ─────────────────► human vs search bot
-   ├─ ga    ──► Core ─► self-play fitness ─► evolved GeneticEval
+   ├─ ga    ──► Core ─► self-play fitness ─► GeneticEval weights
    └─ arena ──► Arena ──► agent vs agent ────► JSON results + statistics
 ```
+## Results
+
+The figures below are made by `Experiments/Results/analysis.py` from arena and search runs.
+The raw JSON results are not committed (`src/Experiments/Results/*` is in `.gitignore`); only the figures are.
+
+**Search depth.** Each search method was run on 100 positions with `MaterialEval`, using iterative deepening (`Search/Search/ID.java`), which deepens until a time budget in milliseconds runs out.
+The code that ran this experiment is not in the repository, so the exact budget is not documented here.
+Alpha-beta reaches a median depth of 12 plies, against 7 for plain NegaMax.
+Adding the transposition table cuts the median number of visited nodes from about 3.3M to about 1.0M at the same median depth of 12.
+
+![Search depth](src/Experiments/Results/figures/search_depth.png)
+
+**Head-to-head games.** Each cell shows the White win rate of the row agent against the column agent, over the games where the row agent played White.
+With equal search (alpha-beta, depth 5) White wins 93% of the decisive games.
+Adding quiescence search lowered this: alpha-beta with quiescence as White won 32% of decisive games against plain alpha-beta at depth 5, and alpha-beta with a transposition table and quiescence won 23%.
+In these runs quiescence search made the engine weaker, not stronger.
+
+![Win matrix](src/Experiments/Results/figures/win_matrix.png)
+
 # Running the Engine
 
-The engine is a pure Java application with no build system (Maven/Gradle). To run it:
+The engine is a pure Java application with no build system (Maven/Gradle).
+Compile and run from the repository root:
 
-How to Run
-Compile and run with:
 ```bash
-javac src/Main.java src/Engine/**/*.java src/Search/**/*.java src/GA/**/*.java src/GUI/**/*.java src/Experiments/**/*.java
-java Main
+javac -d out $(find src -name '*.java')
+java -cp out:src Main
 ```
-Modes:
-- play — Open the GUI to play against the bot
-- ga — Run the genetic algorithm to evolve evaluation weights
-- arena — Run headless agent-vs-agent games (results saved to src/Experiments/Results)
-  Do not use Main.java — use Main (the class name).
-  To change settings:
-  Edit Main.java directly:
+
+`src` is on the class path because the GUI loads its piece sprites from `src/GUI/Board/Support/Pieces.png`.
+If you prefer the `**` glob form (`javac -d out src/**/*.java`), bash needs `shopt -s globstar` first; zsh supports it by default.
+
+The first argument selects the mode:
+- `play` (default) — open the GUI to play against the bot
+- `ga` — run the genetic algorithm to tune evaluation weights
+- `arena` — run headless agent-vs-agent games (results saved to `src/Experiments/Results`)
+
+Use the class name `Main`, not the file name `Main.java`.
 
 ### Configuration
 
-All runtime behavior is defined in `Main.java`. To modify settings:
-- Search depth: Change the integer in new NegaMaxAB(3, e2) and new NegaMaxAB(3, e1)
-- Evaluation function: Swap e1 and e2 to change which evaluation is used
-- Arena games: Adjust the value of noGames in runArena()
-- Results path: Modify resultsPath to change where arena results are saved
-  The file is located at src/Main.java. No external configuration is used.
+All runtime behaviour is defined in `src/Main.java`. No external configuration is used. To change settings:
+- Search depth: change the integer in `new NegaMaxAB(3, e2)` and `new NegaMaxAB(3, e1)`
+- Evaluation function: swap `e1` and `e2` to change which evaluation is used
+- Arena games: adjust `noGames`
+- Results path: modify `resultsPath` to change where arena results are saved
+- GA settings: change the arguments of `new GA(...)` in `runGA()`
 
 ## References
 
