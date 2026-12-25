@@ -145,13 +145,13 @@ They do not describe the current code. At depth 3, White now scores 77% of the p
 ![Win matrix](src/Experiments/Results/figures/win_matrix.png)
 
 **Genetic algorithm.** A run with the settings in `Main.runGA` was stopped early, after 66 of the 100 generations.
-Its best player still loses to the original evaluation (`e1`, depth 3, 2,000 games each, half with each colour):
+Its best player still loses to the hand weights (the original evaluation `e1`, depth 3, 2,000 games each, half with each colour):
 
-| Player | As White (wins / draws / losses) | As Black (wins / draws / losses) |
+| Match | As White (wins / draws / losses) | As Black (wins / draws / losses) |
 | :--- | :--- | :--- |
-| GA, generation 1 | 151 / 225 / 624 | 9 / 223 / 768 |
-| GA, generation 66 | 491 / 291 / 218 | 66 / 143 / 791 |
-| Original against itself | 682 / 175 / 143 | 137 / 183 / 680 |
+| GA generation 1 vs hand weights | 151 / 225 / 624 | 9 / 223 / 768 |
+| GA generation 66 vs hand weights | 491 / 291 / 218 | 66 / 143 / 791 |
+| Hand weights vs hand weights (equal players) | 682 / 175 / 143 | 137 / 183 / 680 |
 
 No player reached the 55% of the points (win 1, draw ½) that is needed to replace the benchmark.
 The best chromosome is `[15, 99, 87, 45, 100, 81, 37, 19, 25, 28, 31, 59, 75, 45]`.
