@@ -30,7 +30,7 @@ public abstract class ASearch {
      * @return (Statistics, score) of the node
      */
     public Tuple<Statistics, Integer> next(State board){
-        return this.next(board, Integer.MIN_VALUE, Integer.MAX_VALUE, new Statistics());
+        return this.next(board, -Integer.MAX_VALUE, Integer.MAX_VALUE, new Statistics());
     }
 
     /**

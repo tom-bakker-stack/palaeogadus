@@ -16,7 +16,7 @@ public abstract class AEvaluate {
     public int evaluate(State board) {
         if(board.gameOver()) return MIN;
         else if(board.draw()) return 0;
-        else return (board.whiteTurn ? 1 : -1) * evaluateWhite(board) - evaluateBlack(board);
+        else return (board.whiteTurn ? 1 : -1) * (evaluateWhite(board) - evaluateBlack(board));
     }
 
     /**

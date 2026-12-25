@@ -42,17 +42,18 @@ Several refinements are layered on top of the base search, each in `Search/Searc
 | `ID` | iterative deepening |
 
 Alpha-beta pruning discards a branch as soon as it is proven worse than one already found, so the effective branching factor drops and the search reaches deeper.
-The transposition table (`Engine/TranspositionTable/`) caches positions by a Zobrist hash, so a position reached by different move orders is only searched once, and the hash is updated incrementally as moves are made and unmade.
+The transposition table (`Engine/TranspositionTable/`) caches positions by a Zobrist hash, so a position reached by different move orders is only searched once. The hash is computed from the full board each time it is needed.
 
 ## Evaluation
 
 An evaluation maps a position to an integer score, implemented behind the `AEvaluate` interface in `Search/Heuristics/`.
-Four hand-crafted heuristics are provided, and `Agg` sums a chosen set of them into a single evaluation:
+Four hand-crafted heuristics are provided, and `Agg` sums a chosen set of them into a single evaluation.
+The weights in these heuristics were suggested by an LLM (GPT), not tuned on games:
 
 | Heuristic | Scores |
 | :--- | :--- |
 | `MaterialEval` | material — a weight per piece type |
-| `MobilityEval` | mobility — the number of legal moves available |
+| `MobilityEval` | mobility — the number of own pawns that stand on a square their own side attacks |
 | `PieceSquareEval` | position — a per-square value for each piece |
 | `ERandom` | a small random term, to break ties and add variety |
 
@@ -72,20 +73,20 @@ The framework in `GA/` is generic: `AGA` (`GA/AGA.java`) runs the loop against p
 
 The pieces fit together as follows:
 
-- `GA` (`GA/Core/GA.java`) — wires the operators together and defines a chromosome as a vector of integer weights.
-- `Fitness` (`GA/Core/Fitness.java`) — scores a chromosome by self-play: it is turned into a `GeneticEval`, and its agent plays a batch of games against a benchmark agent, half as White and half as Black. The first benchmark uses `MaterialEval`. Fewer games lost means a better score, and once a chromosome wins every game it becomes the new benchmark, so the opponent gets stronger during the run.
+- `GA` (`GA/Core/GA.java`) — wires the operators together and defines a chromosome as a vector of 14 integers: 6 material weights, 6 mobility weights and 2 bounds for the random term.
+- `Fitness` (`GA/Core/Fitness.java`) — scores a chromosome by self-play: it is turned into a `GeneticEval`, and its agent plays a batch of games against a benchmark agent, half as White and half as Black. The first benchmark is the original evaluation (`e1` in `Main.java`). Fewer points lost means a better score. The benchmark stays frozen until the best chromosome scores at least 55% against it in a separate match of 1,000 games. That chromosome then becomes the new frozen benchmark.
 - `Mutate` (`GA/Core/Mutate.java`) — mutates a gene by nudging it a bounded step and clamping it to its range, rather than replacing it outright.
 - `RouletteSelector` and `DoublePointCrossover` (`GA/GeneticOperators/Operators/`) — fitness-proportional selection and double-point crossover.
 
 Each generation scores the population, keeps the best few as elites (re-scored so their score cannot go stale), and fills the rest by selection, crossover and mutation.
 The run is configured and launched from `Main.runGA` (`java -cp out:src Main ga`), and reports its best chromosome and fitness each generation.
 
-The repository does not include a comparison of evolved weights against the hand-set evaluation yet, so there is no result that shows the GA improves play.
+The GA improves its own players, but they do not beat the original evaluation yet (see Results).
 
 ## GUI
 
 `java Main` opens a Swing window to play against the search bot.
-The board is drawn by `GUI/Board/`, and the side panels let you pick the bot's search variant and depth, step through the move history, and read the evaluation breakdown.
+The board is drawn by `GUI/Board/`, and the side panels let you pick the bot's search variant (each has a fixed depth), step through the move history, and read the evaluation breakdown.
 
 | Key | Action |
 | :--- | :--- |
@@ -138,7 +139,22 @@ With equal search (alpha-beta, depth 5) White wins 93% of the decisive games.
 Adding quiescence search lowered this: alpha-beta with quiescence as White won 32% of decisive games against plain alpha-beta at depth 5, and alpha-beta with a transposition table and quiescence won 23%.
 In these runs quiescence search made the engine weaker, not stronger.
 
+These games were played before four fixes: the sign of Black's evaluation, the colours of the piece-square tables, an overflow in the alpha-beta bounds, and the rook's mobility.
+They do not describe the current code. At depth 3, White now scores 77% of the points when the original evaluation plays itself.
+
 ![Win matrix](src/Experiments/Results/figures/win_matrix.png)
+
+**Genetic algorithm.** A run with the settings in `Main.runGA` was stopped early, after 66 of the 100 generations.
+Its best player still loses to the original evaluation (`e1`, depth 3, 2,000 games each, half with each colour):
+
+| Player | Points against the original | As White | As Black |
+| :--- | :--- | :--- | :--- |
+| GA, generation 1 | 19.2% ± 1.3% | 26% | 12% |
+| GA, generation 66 | 38.7% ± 1.5% | 64% | 14% |
+| Original against itself | 49.9% ± 1.6% | 77% | 23% |
+
+No player reached the 55% that is needed to replace the benchmark.
+The best chromosome is `[15, 99, 87, 45, 100, 81, 37, 19, 25, 28, 31, 59, 75, 45]`.
 
 # Running the Engine
 

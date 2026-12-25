@@ -30,13 +30,15 @@ public class RouletteSelector<C extends Number, S extends Number & Comparable<S>
      * @return indices of the scores we have sampled
      */
     public static <E extends Number> List<Integer> sample(List<E> scores, int samples){
+        // lower scores are better, so the weight of a score is its distance to the worst score
+        double worst = scores.stream().mapToDouble(Number::doubleValue).max().getAsDouble();
         // Will store the scores
         double[] ranges = new double[scores.size()];
         // Initialise first value
-        ranges[0] = scores.getFirst().doubleValue();
+        ranges[0] = worst - scores.getFirst().doubleValue();
         // cumsum
         for (int i = 1; i < ranges.length; i++)
-            ranges[i] = ranges[i-1] + scores.get(i).doubleValue();
+            ranges[i] = ranges[i-1] + worst - scores.get(i).doubleValue();
         // uniformly sampling the
         return IntStream.range(0, samples).map(_ -> sample(ranges)).boxed().toList();
     }

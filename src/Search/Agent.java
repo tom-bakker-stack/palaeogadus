@@ -80,7 +80,8 @@ public class Agent {
         for(int move : moves){
             board.doMove(move);
             // result tuple
-            result = search.next(board, Integer.MIN_VALUE, Integer.MAX_VALUE, stats);
+            // -MAX_VALUE, because -MIN_VALUE overflows and breaks the alpha-beta window
+            result = search.next(board, -Integer.MAX_VALUE, Integer.MAX_VALUE, stats);
             // Take negated score
             score = -result.second();
             board.unDoMove(move);

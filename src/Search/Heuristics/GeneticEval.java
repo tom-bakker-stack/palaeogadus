@@ -39,8 +39,8 @@ public class GeneticEval extends AEvaluate {
         System.arraycopy(chromosome, 0, this.materialWeightsWhite, 0, 5);
         this.materialWeightsBlack = chromosome[5];
         // Mobility weights
-        System.arraycopy(chromosome, 6, this.materialWeightsWhite, 0, 5);
-        this.materialWeightsBlack = chromosome[11];
+        System.arraycopy(chromosome, 6, this.mobilityWeightsWhite, 0, 5);
+        this.mobilityWeightsBlack = chromosome[11];
 
         // Lower and upper bounds
         this.lowerBound = Math.min(chromosome[12],  chromosome[13]);
@@ -75,7 +75,7 @@ public class GeneticEval extends AEvaluate {
     public int evaluateBlack(State board) {
         return (MaterialEval.materialBlack(board, this.materialWeightsBlack) +
                 MobilityEval.mobilityBlack(board, this.mobilityWeightsBlack) +
-                lowerBound < upperBound-1 ? ERandom.evaluateRandom(lowerBound, upperBound) : 0
+                (lowerBound < upperBound-1 ? ERandom.evaluateRandom(lowerBound, upperBound) : 0)
         );
     }
 
@@ -89,7 +89,7 @@ public class GeneticEval extends AEvaluate {
     public int evaluateWhite(State board) {
         return (MaterialEval.materialWhite(board, this.materialWeightsWhite) +
                 MobilityEval.mobilityWhite(board, this.mobilityWeightsWhite) +
-                lowerBound < upperBound-1 ? ERandom.evaluateRandom(lowerBound, upperBound) : 0
+                (lowerBound < upperBound-1 ? ERandom.evaluateRandom(lowerBound, upperBound) : 0)
         );
     }
 

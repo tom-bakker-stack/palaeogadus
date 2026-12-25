@@ -99,13 +99,7 @@ public class PieceSquareEval extends AEvaluate {
      */
     @Override
     public int evaluateBlack(State board) {
-        return (
-            evaluatePieceSquare(board.whitePawns, whitePawns) +
-            evaluatePieceSquare(board.whiteBishop, whiteBishop) +
-            evaluatePieceSquare(board.whiteKing, whiteKing) +
-            evaluatePieceSquare(board.whiteKnight, whiteKnights) +
-            evaluatePieceSquare(board.whiteRook, whiteRook)
-        );
+        return evaluatePieceSquare(board.blackPawns, blackPawnWeights);
     }
 
     /**
@@ -116,7 +110,13 @@ public class PieceSquareEval extends AEvaluate {
      */
     @Override
     public int evaluateWhite(State board) {
-        return evaluatePieceSquare(board.blackPawns, blackPawnWeights);
+        return (
+            evaluatePieceSquare(board.whitePawns, whitePawns) +
+            evaluatePieceSquare(board.whiteBishop, whiteBishop) +
+            evaluatePieceSquare(board.whiteKing, whiteKing) +
+            evaluatePieceSquare(board.whiteKnight, whiteKnights) +
+            evaluatePieceSquare(board.whiteRook, whiteRook)
+        );
     }
 
     /**

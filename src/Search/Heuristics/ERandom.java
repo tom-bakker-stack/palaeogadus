@@ -3,11 +3,9 @@ package Search.Heuristics;
 import Engine.State;
 import Search.AEvaluate;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class ERandom extends AEvaluate {
-
-    static Random rand = new Random();
 
     int LOWER_BOUND = -3;
     int UPPER_BOUND = 3;
@@ -53,7 +51,8 @@ public class ERandom extends AEvaluate {
      */
     public static int evaluateRandom(int lowerBound, int upperBound) {
         try{
-            return rand.nextInt(lowerBound, upperBound+1);
+            // one generator per thread, because parallel games wait for a shared one
+            return ThreadLocalRandom.current().nextInt(lowerBound, upperBound+1);
         }catch (Exception e){
             // bounds invalid, fall back to 0
             System.out.println(e.getMessage());

@@ -62,9 +62,9 @@ public class Main {
      * Method to run the genetic algorithm that evolves the evaluation weights.
      */
     public static void runGA() {
-        // N=100 iters, Q=40 pop, X=32 crossover, M=24 mutate, E=5 elites, s1/s2 agents, G=20 games, genes in [-100, 100]
+        // N=100 iters, Q=40 pop, X=32 crossover, M=24 mutate, E=5 elites, s1/s2 agents, G=100 games, genes in [-100, 100]
         System.out.println("Running GA");
-        GA ga = new GA(100, 40, 32, 24, 5, s1, s2, 20, -100, 100);
+        GA ga = new GA(100, 40, 32, 24, 5, s1, s2, 100, -100, 100);
         ga.run();
         System.out.println(ga);
     }

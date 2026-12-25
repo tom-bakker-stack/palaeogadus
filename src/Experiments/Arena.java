@@ -97,7 +97,7 @@ public class Arena{
             state.doMove(move);
             state.generateMoves();
         }
-        return state.gameOver() ? (state.whiteTurn ? 0 : 2) : 1;
+        return state.gameOver() ? (state.whiteTurn ? 2 : 0) : 1;
 
     }
 

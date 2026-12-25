@@ -132,9 +132,9 @@ public class GA extends AGA<Integer, Integer> {
     public List<Tuple<Integer[], Integer>> next() {
         List<Tuple<Integer[], Integer>> result = super.next();
         Tuple<Integer[], Integer> best = result.stream().min(Comparator.comparing(Tuple::second)).get();
-        if(best.second() == 0) {
-            // a perfect chromosome was found -> promote it to the reference evaluation
-            System.out.println("  new champion found (fitness 0): " + Arrays.toString(best.first()));
+        if(this.fitness.beatsBenchmark(best.first())) {
+            // it consistently beats the benchmark -> freeze it as the new benchmark
+            System.out.println("  new champion found: " + Arrays.toString(best.first()));
             this.fitness.setBestEval(new GeneticEval(Arrays.stream(best.first()).mapToInt(Integer::intValue).toArray()));
         }
 

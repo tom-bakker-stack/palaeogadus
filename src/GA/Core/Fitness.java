@@ -14,6 +14,9 @@ import java.util.stream.IntStream;
 
 public class Fitness implements IFitness<Integer, Integer> {
 
+    // games in the match that decides whether the benchmark is replaced
+    static final int MATCH = 1000;
+
     public int N;
     Agent a1, a2;
     public ASearch s1, s2;
@@ -70,12 +73,34 @@ public class Fitness implements IFitness<Integer, Integer> {
 
         s1.setEval(e);
 
-        int totalScore = IntStream.concat(
-                IntStream.range(0, N/2).parallel().map(_ -> Arena.playGame(a1, a2)),
-                IntStream.range(0, N/2).parallel().map(_ -> 2 - Arena.playGame(a2, a1))
-        ).sum();
         // lower is better: 0 means all games won, 2*N means all games lost
-        return new Tuple<>(chromosome, totalScore);
+        return new Tuple<>(chromosome, play(a2, N));
+    }
+
+    /**
+     * Method to play n games against an opponent, half as white and half as black
+     *
+     * @param opponent agent to play against
+     * @param n        number of games
+     * @return points lost: 0 means all games won, 2*n means all games lost
+     */
+    int play(Agent opponent, int n) {
+        return IntStream.concat(
+                IntStream.range(0, n/2).parallel().map(_ -> Arena.playGame(a1, opponent)),
+                IntStream.range(0, n/2).parallel().map(_ -> 2 - Arena.playGame(opponent, a1))
+        ).sum();
+    }
+
+    /**
+     * Method to test whether a chromosome consistently beats the benchmark:
+     * at least 55% of the points in a new match, without random moves from the benchmark
+     *
+     * @param chromosome to test
+     * @return consistently better?
+     */
+    public boolean beatsBenchmark(Integer[] chromosome) {
+        s1.setEval(new GeneticEval(Arrays.stream(chromosome).mapToInt(Integer::intValue).toArray()));
+        return play(new Agent(s2), MATCH) <= 0.45 * 2 * MATCH;
     }
 
 }

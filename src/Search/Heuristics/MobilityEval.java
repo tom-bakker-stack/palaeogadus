@@ -55,7 +55,7 @@ public class MobilityEval extends AEvaluate {
                 Long.bitCount(AttackMaskGenerator.getKing(board.whiteKing))                     *  weights[1] +
                 Long.bitCount(AttackMaskGenerator.getBishop(board.whiteBishop, board.occupied)) *  weights[2] +
                 Long.bitCount(AttackMaskGenerator.getKnight(board.whiteKnight))                 *  weights[3] +
-                Long.bitCount(AttackMaskGenerator.getBishop(board.whiteRook, board.occupied))   *  weights[4]
+                Long.bitCount(AttackMaskGenerator.getRook(board.whiteRook, board.occupied))     *  weights[4]
         );
     }
 
