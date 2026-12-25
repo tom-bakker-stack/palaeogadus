@@ -147,13 +147,13 @@ They do not describe the current code. At depth 3, White now scores 77% of the p
 **Genetic algorithm.** A run with the settings in `Main.runGA` was stopped early, after 66 of the 100 generations.
 Its best player still loses to the original evaluation (`e1`, depth 3, 2,000 games each, half with each colour):
 
-| Player | Points against the original | As White | As Black |
-| :--- | :--- | :--- | :--- |
-| GA, generation 1 | 19.2% ± 1.3% | 26% | 12% |
-| GA, generation 66 | 38.7% ± 1.5% | 64% | 14% |
-| Original against itself | 49.9% ± 1.6% | 77% | 23% |
+| Player | As White (wins / draws / losses) | As Black (wins / draws / losses) |
+| :--- | :--- | :--- |
+| GA, generation 1 | 151 / 225 / 624 | 9 / 223 / 768 |
+| GA, generation 66 | 491 / 291 / 218 | 66 / 143 / 791 |
+| Original against itself | 682 / 175 / 143 | 137 / 183 / 680 |
 
-No player reached the 55% that is needed to replace the benchmark.
+No player reached the 55% of the points (win 1, draw ½) that is needed to replace the benchmark.
 The best chromosome is `[15, 99, 87, 45, 100, 81, 37, 19, 25, 28, 31, 59, 75, 45]`.
 
 # Running the Engine
